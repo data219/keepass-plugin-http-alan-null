@@ -21,7 +21,8 @@ def updated_recipe(recipe: str, release: dict) -> str:
         raise ValueError("Expected a stable versioned KeePassHTTP release")
     version = tag[1:]
     assets = [
-        asset for asset in release.get("assets", [])
+        asset
+        for asset in release.get("assets", [])
         if asset.get("name") == "KeePassHttp.plgx"
     ]
     if len(assets) != 1:
@@ -38,15 +39,21 @@ def updated_recipe(recipe: str, release: dict) -> str:
     if current is None or current_sum is None:
         raise ValueError("Unexpected PKGBUILD format")
     comparison = int(
-        subprocess.check_output(["vercmp", version, current.group(1)], text=True).strip()
+        subprocess.check_output(
+            ["vercmp", version, current.group(1)], text=True
+        ).strip()
     )
     if comparison < 0:
-        raise ValueError("The latest upstream release is older than the packaged version")
+        raise ValueError(
+            "The latest upstream release is older than the packaged version"
+        )
     if comparison == 0:
         if checksum != current_sum.group(1):
             raise ValueError("Upstream replaced an asset without changing its version")
         return recipe
-    result = re.sub(r"^pkgver=[0-9.]+$", f"pkgver={version}", recipe, count=1, flags=re.MULTILINE)
+    result = re.sub(
+        r"^pkgver=[0-9.]+$", f"pkgver={version}", recipe, count=1, flags=re.MULTILINE
+    )
     result = re.sub(r"^pkgrel=[0-9]+$", "pkgrel=1", result, count=1, flags=re.MULTILINE)
     return re.sub(
         r"^sha256sums=\('[0-9a-f]{64}'\)$",
